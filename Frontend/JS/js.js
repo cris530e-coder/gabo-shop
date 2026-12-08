@@ -1,4 +1,4 @@
-// ===== CONFIGURACIÓN DE API (LOCAL VS NUBE) =====
+// ===== CONFIGURACIÓN DE API =====
 const API_URL =
   window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
     ? "https://gabo-shop.onrender.com"
@@ -399,47 +399,156 @@ async function buscarProductos() {
     renderizarProductos(filtrados);
 }
 
-// ===== LOGIN / INICIAR SESIÓN =====
-function abrirModalLogin() {
+// ===== LOGIN / REGISTRO =====
+function actualizarEstadoSesionUI() {
+    const panelActiva = document.getElementById("panel-sesion-activa");
+    const infoUsuario = document.getElementById("info-usuario-activo");
+    const btnLoginHeader = document.getElementById("btn-login");
+
+    if (usuarioActivo) {
+        if (panelActiva) panelActiva.style.display = "block";
+        if (infoUsuario) infoUsuario.textContent = `Conectado como: ${usuarioActivo.nombre} (${usuarioActivo.email || ""})`;
+        if (btnLoginHeader) btnLoginHeader.title = `Sesión: ${usuarioActivo.nombre}`;
+    } else {
+        if (panelActiva) panelActiva.style.display = "none";
+        if (infoUsuario) infoUsuario.textContent = "";
+        if (btnLoginHeader) btnLoginHeader.title = "Iniciar Sesión";
+    }
+}
+
+function mostrarFormularioLogin() {
+    const formLogin = document.getElementById("form-login");
+    const formRegistro = document.getElementById("form-registro");
     const titulo = document.getElementById("titulo-login");
     const msg = document.getElementById("mensaje-login");
-    if (msg) msg.textContent = "";
 
+    actualizarEstadoSesionUI();
+
+    if (formLogin) formLogin.style.display = "block";
+    if (formRegistro) formRegistro.style.display = "none";
     if (titulo) {
-        titulo.textContent = usuarioActivo ? `Sesión activa: ${usuarioActivo.nombre}` : "Iniciar Sesión";
+        titulo.textContent = usuarioActivo ? "Mi Cuenta" : "Iniciar Sesión";
     }
+    if (msg) msg.textContent = "";
+}
+
+function mostrarFormularioRegistro() {
+    const formLogin = document.getElementById("form-login");
+    const formRegistro = document.getElementById("form-registro");
+    const panelActiva = document.getElementById("panel-sesion-activa");
+    const titulo = document.getElementById("titulo-login");
+    const msg = document.getElementById("mensaje-login");
+
+    if (panelActiva) panelActiva.style.display = "none";
+    if (formLogin) formLogin.style.display = "none";
+    if (formRegistro) formRegistro.style.display = "block";
+    if (titulo) titulo.textContent = "Crear Cuenta";
+    if (msg) msg.textContent = "";
+}
+
+function abrirModalLogin() {
+    mostrarFormularioLogin();
     abrirModalPorId("modal-login");
+}
+
+function cerrarSesionUsuario() {
+    usuarioActivo = null;
+    localStorage.removeItem("gaboShopUsuario");
+    actualizarEstadoSesionUI();
+    mostrarFormularioLogin();
+    const msg = document.getElementById("mensaje-login");
+    if (msg) msg.textContent = "Sesión cerrada.";
 }
 
 async function manejarLogin(event) {
     event.preventDefault();
     const usuarioInput = document.getElementById("login-usuario")?.value.trim() || "";
-    const passwordInput = document.getElementById("login-password")?.value.trim() || "";
+    const passwordInput = document.getElementById("login-password")?.value || "";
     const msg = document.getElementById("mensaje-login");
+
+    if (!usuarioInput || !passwordInput) {
+        if (msg) msg.textContent = "Ingresa tu correo/usuario y contraseña.";
+        return;
+    }
+
+    if (msg) msg.textContent = "Verificando credenciales...";
 
     try {
         const resp = await fetch(`${API_URL}/api/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ usuario: usuarioInput, password: passwordInput })
+            body: JSON.stringify({
+                email: usuarioInput,
+                usuario: usuarioInput,
+                password: passwordInput
+            })
         });
 
-        if (resp.ok) {
-            const data = await resp.json();
-            usuarioActivo = data.usuario || { nombre: usuarioInput };
-        } else {
-            usuarioActivo = { nombre: usuarioInput.split("@")[0] || usuarioInput };
+        const data = await resp.json().catch(() => ({}));
+
+        // Bloquea el acceso si el correo no existe o la contraseña no coincide
+        if (!resp.ok || !data.usuario) {
+            usuarioActivo = null;
+            localStorage.removeItem("gaboShopUsuario");
+            actualizarEstadoSesionUI();
+            if (msg) msg.textContent = data.error || data.mensaje || "Correo o contraseña incorrectos.";
+            return;
         }
-    } catch {
-        usuarioActivo = { nombre: usuarioInput.split("@")[0] || usuarioInput };
+
+        usuarioActivo = data.usuario;
+        localStorage.setItem("gaboShopUsuario", JSON.stringify(usuarioActivo));
+        actualizarEstadoSesionUI();
+        document.getElementById("form-login")?.reset();
+        if (msg) msg.textContent = `¡Bienvenido, ${usuarioActivo.nombre}!`;
+
+        setTimeout(() => {
+            cerrarModalLogin();
+        }, 700);
+    } catch (error) {
+        console.error("Error en login:", error);
+        if (msg) msg.textContent = "No se pudo conectar con el servidor para validar tu cuenta.";
+    }
+}
+
+async function manejarRegistro(event) {
+    event.preventDefault();
+    const nombre = document.getElementById("reg-nombre")?.value.trim() || "";
+    const email = document.getElementById("reg-email")?.value.trim() || "";
+    const password = document.getElementById("reg-password")?.value || "";
+    const msg = document.getElementById("mensaje-login");
+
+    if (!nombre || !email || !password) {
+        if (msg) msg.textContent = "Completa todos los campos para registrarte.";
+        return;
     }
 
-    localStorage.setItem("gaboShopUsuario", JSON.stringify(usuarioActivo));
-    if (msg) msg.textContent = `¡Bienvenido, ${usuarioActivo.nombre}!`;
+    if (msg) msg.textContent = "Registrando cuenta...";
 
-    setTimeout(() => {
-        cerrarModalLogin();
-    }, 800);
+    try {
+        const resp = await fetch(`${API_URL}/api/registro`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ nombre, email, password })
+        });
+
+        const data = await resp.json().catch(() => ({}));
+
+        if (!resp.ok) {
+            if (msg) msg.textContent = data.error || data.mensaje || "No se pudo crear la cuenta.";
+            return;
+        }
+
+        if (msg) msg.textContent = "¡Cuenta creada! Ahora inicia sesión con tu correo y contraseña.";
+        document.getElementById("form-registro")?.reset();
+        setTimeout(() => {
+            mostrarFormularioLogin();
+            const loginUser = document.getElementById("login-usuario");
+            if (loginUser) loginUser.value = email;
+        }, 900);
+    } catch (error) {
+        console.error("Error en registro:", error);
+        if (msg) msg.textContent = "No se pudo conectar con el servidor para registrar la cuenta.";
+    }
 }
 
 // ===== CARRITO DE COMPRAS Y COBRO =====
@@ -654,122 +763,48 @@ async function confirmarCobro(event) {
 
         if (!resp.ok) {
             const errorData = await resp.json().catch(() => ({}));
-            if (msgPago) msgPago.textContent = errorData.mensaje || "No se pudo procesar el cobro.";
+            if (msgPago) msgPago.textContent = errorData.mensaje || errorData.error || "No se pudo procesar el pago.";
             return;
         }
+
+        if (msgPago) msgPago.textContent = "¡Compra realizada con éxito! Gracias por comprar en Gabo Shop.";
+        vaciarCarrito();
+        filtrarProductos("todos", "todos");
+        setTimeout(() => {
+            cerrarModalPago();
+        }, 1200);
     } catch (error) {
-        console.warn("Cobro procesado en modo local:", error);
-    }
-
-    productosActuales = productosActuales.map((prod) => {
-        const idProd = obtenerIdProducto(prod);
-        const compradoTotal = carrito
-            .filter((item) => Number(item.id) === Number(idProd))
-            .reduce((acc, item) => acc + Number(item.cantidad), 0);
-
-        if (compradoTotal > 0) {
-            return { ...prod, stock: Math.max(0, Number(prod.stock ?? 0) - compradoTotal) };
-        }
-        return prod;
-    });
-
-    const folio = "GS-" + Math.floor(100000 + Math.random() * 900000);
-    carrito = [];
-    guardarCarrito();
-
-    const titulo = document.getElementById("titulo-catalogo");
-    if (titulo && titulo.style.display !== "none" && productosActuales.length > 0) {
-        renderizarProductos(productosActuales);
-    }
-
-    if (msgPago) {
-        msgPago.innerHTML = `
-            <div class="ticket-exito">
-                <strong>¡Pago aprobado!</strong><br>
-                Folio: <strong>${folio}</strong><br>
-                Cliente: ${nombreCliente}<br>
-                Método: ${metodoPago.toUpperCase()}<br>
-                Monto cobrado: <strong>$${totalCobro.toFixed(2)} MXN</strong>
-            </div>
-        `;
+        console.error("Error al confirmar cobro:", error);
+        if (msgPago) msgPago.textContent = "Error de conexión al procesar el pago.";
     }
 }
 
-document.addEventListener("click", (e) => {
-    const btnCerrar = e.target.closest(".btn-cerrar");
-    if (btnCerrar) {
-        e.preventDefault();
-        cerrarModalElemento(btnCerrar.closest(".modal-overlay"));
-        return;
-    }
-
-    if (e.target.classList && e.target.classList.contains("modal-overlay")) {
-        cerrarModalElemento(e.target);
-        return;
-    }
-
-    if (e.target.closest("#btn-login")) {
-        e.preventDefault();
-        abrirModalLogin();
-        return;
-    }
-
-    if (e.target.closest("#btn-abrir-carrito")) {
-        e.preventDefault();
-        abrirModalCarrito();
-        return;
-    }
-
-    if (e.target.closest("#btn-buscar")) {
-        e.preventDefault();
-        buscarProductos();
-        return;
-    }
-
-    if (e.target.closest("#btn-comprar-carrito")) {
-        e.preventDefault();
-        abrirModalPago();
-        return;
-    }
-
-    if (e.target.closest("#btn-vaciar-carrito")) {
-        e.preventDefault();
-        vaciarCarrito();
-    }
-});
-
-document.addEventListener("input", (e) => {
-    if (e.target && e.target.id === "input-buscar") {
-        buscarProductos();
-    }
-});
-
-document.addEventListener("submit", (e) => {
-    if (e.target && e.target.id === "form-login") {
-        manejarLogin(e);
-    } else if (e.target && e.target.id === "form-pago") {
-        confirmarCobro(e);
-    }
-});
-
-document.addEventListener("change", (e) => {
-    if (e.target && e.target.id === "pago-metodo") {
-        toggleCamposTarjeta();
-    }
-});
-
-document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-        ["modal-producto", "modal-login", "modal-carrito", "modal-pago"].forEach(cerrarModalPorId);
-    }
-});
-
+// ===== EVENTOS INICIALES =====
 document.addEventListener("DOMContentLoaded", () => {
-    mostrarInicio();
     actualizarContadorCarrito();
-    document.querySelectorAll(".modal-overlay").forEach((overlay) => {
-        if (overlay.classList.contains("oculto")) {
-            overlay.style.display = "none";
-        }
+    actualizarEstadoSesionUI();
+    filtrarProductos("todos", "todos");
+
+    document.getElementById("btn-login")?.addEventListener("click", abrirModalLogin);
+    document.getElementById("cerrar-login")?.addEventListener("click", cerrarModalLogin);
+    document.getElementById("btn-cerrar-sesion")?.addEventListener("click", cerrarSesionUsuario);
+    document.getElementById("btn-ir-registro")?.addEventListener("click", mostrarFormularioRegistro);
+    document.getElementById("btn-ir-login")?.addEventListener("click", mostrarFormularioLogin);
+    document.getElementById("form-login")?.addEventListener("submit", manejarLogin);
+    document.getElementById("form-registro")?.addEventListener("submit", manejarRegistro);
+
+    document.getElementById("btn-abrir-carrito")?.addEventListener("click", abrirModalCarrito);
+    document.getElementById("cerrar-carrito")?.addEventListener("click", cerrarModalCarrito);
+    document.getElementById("btn-vaciar-carrito")?.addEventListener("click", vaciarCarrito);
+    document.getElementById("btn-comprar-carrito")?.addEventListener("click", abrirModalPago);
+
+    document.getElementById("cerrar-pago")?.addEventListener("click", cerrarModalPago);
+    document.getElementById("pago-metodo")?.addEventListener("change", toggleCamposTarjeta);
+    document.getElementById("form-pago")?.addEventListener("submit", confirmarCobro);
+
+    document.getElementById("cerrar-producto")?.addEventListener("click", cerrarDetalleProducto);
+    document.getElementById("btn-buscar")?.addEventListener("click", buscarProductos);
+    document.getElementById("input-buscar")?.addEventListener("keyup", (e) => {
+        if (e.key === "Enter") buscarProductos();
     });
 });

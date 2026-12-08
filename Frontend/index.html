@@ -79,11 +79,19 @@
         </div>
     </div>
 
-    <!-- MODAL DE INICIAR SESIÓN (LOGIN) -->
+    <!-- MODAL DE INICIAR SESIÓN / REGISTRO -->
     <div id="modal-login" class="modal-overlay oculto">
         <div class="modal-caja">
             <button id="cerrar-login" class="btn-cerrar" type="button">&times;</button>
             <h2 id="titulo-login">Iniciar Sesión</h2>
+
+            <!-- PANEL SESIÓN ACTIVA (SOLO SE MUESTRA SI YA INICIÓ SESIÓN) -->
+            <div id="panel-sesion-activa" style="display: none; margin-bottom: 12px;">
+                <p id="info-usuario-activo" style="margin-bottom: 10px;"></p>
+                <button type="button" id="btn-cerrar-sesion" class="btn-secundario">Cerrar Sesión</button>
+            </div>
+
+            <!-- FORMULARIO LOGIN -->
             <form id="form-login">
                 <label for="login-usuario">Correo o Usuario</label>
                 <input type="text" id="login-usuario" placeholder="ejemplo@correo.com" required>
@@ -92,7 +100,34 @@
                 <input type="password" id="login-password" placeholder="••••••••" required>
 
                 <button type="submit" class="btn-primario">Entrar</button>
+                <p style="margin-top: 10px; font-size: 14px;">
+                    ¿No tienes cuenta?
+                    <button type="button" id="btn-ir-registro" style="background:none; border:none; color:#007bff; cursor:pointer; text-decoration:underline; padding:0;">
+                        Regístrate aquí
+                    </button>
+                </p>
             </form>
+
+            <!-- FORMULARIO REGISTRO -->
+            <form id="form-registro" style="display: none;">
+                <label for="reg-nombre">Nombre completo</label>
+                <input type="text" id="reg-nombre" placeholder="Ej. Cristian López" required>
+
+                <label for="reg-email">Correo electrónico</label>
+                <input type="email" id="reg-email" placeholder="ejemplo@correo.com" required>
+
+                <label for="reg-password">Contraseña</label>
+                <input type="password" id="reg-password" placeholder="Mínimo 6 caracteres" required>
+
+                <button type="submit" class="btn-primario">Crear Cuenta</button>
+                <p style="margin-top: 10px; font-size: 14px;">
+                    ¿Ya tienes cuenta?
+                    <button type="button" id="btn-ir-login" style="background:none; border:none; color:#007bff; cursor:pointer; text-decoration:underline; padding:0;">
+                        Inicia sesión
+                    </button>
+                </p>
+            </form>
+
             <p id="mensaje-login" class="mensaje-estado"></p>
         </div>
     </div>

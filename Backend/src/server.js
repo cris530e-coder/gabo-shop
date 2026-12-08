@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const cors = require("cors");
+const bcrypt = require("bcryptjs");
 require("dotenv").config();
 
 const rutaDbLocal = path.join(__dirname, "db.js");
@@ -76,31 +77,116 @@ app.get("/api/productos", async (req, res) => {
   }
 });
 
-// 3. Ruta para iniciar sesión
-app.post("/api/login", async (req, res) => {
+// 3a. Ruta para registrar una cuenta nueva en MySQL
+app.post("/api/registro", async (req, res) => {
   try {
-    const { usuario, password } = req.body;
+    const { nombre, email, password } = req.body;
 
-    if (!usuario || !password) {
+    if (!nombre || !email || !password) {
       return res.status(400).json({
         ok: false,
-        mensaje: "Debes ingresar usuario/correo y contraseña."
+        error: "Debes ingresar nombre, correo y contraseña."
       });
     }
 
-    const nombreLimpio = usuario.includes("@") ? usuario.split("@")[0] : usuario;
+    const nombreLimpio = String(nombre).trim();
+    const emailLimpio = String(email).trim().toLowerCase();
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        ok: false,
+        error: "La contraseña debe tener al menos 6 caracteres."
+      });
+    }
+
+    const [existentes] = await db.query(
+      "SELECT id FROM usuarios WHERE LOWER(email) = ?",
+      [emailLimpio]
+    );
+
+    if (existentes.length > 0) {
+      return res.status(409).json({
+        ok: false,
+        error: "Ese correo ya está registrado."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+
+    const [resultado] = await db.query(
+      "INSERT INTO usuarios (nombre, email, password) VALUES (?, ?, ?)",
+      [nombreLimpio, emailLimpio, passwordHash]
+    );
+
+    return res.status(201).json({
+      ok: true,
+      mensaje: "Cuenta creada correctamente.",
+      usuario: {
+        id: resultado.insertId,
+        nombre: nombreLimpio,
+        email: emailLimpio,
+        rol: "cliente"
+      }
+    });
+  } catch (error) {
+    console.error("Error en POST /api/registro:", error);
+    return res.status(500).json({
+      ok: false,
+      error: "Error al registrar la cuenta en la base de datos."
+    });
+  }
+});
+
+// 3b. Ruta para iniciar sesión validando estrictamente contra MySQL
+app.post("/api/login", async (req, res) => {
+  try {
+    const { email, usuario, password } = req.body;
+    const identificador = String(email || usuario || "").trim();
+
+    if (!identificador || !password) {
+      return res.status(400).json({
+        ok: false,
+        error: "Debes ingresar correo/usuario y contraseña."
+      });
+    }
+
+    const [rows] = await db.query(
+      "SELECT id, nombre, email, password, rol FROM usuarios WHERE LOWER(email) = LOWER(?) OR LOWER(nombre) = LOWER(?) LIMIT 1",
+      [identificador, identificador]
+    );
+
+    if (rows.length === 0) {
+      return res.status(401).json({
+        ok: false,
+        error: "La cuenta no existe o los datos son incorrectos."
+      });
+    }
+
+    const userDb = rows[0];
+    const passwordValida = await bcrypt.compare(String(password), userDb.password);
+
+    if (!passwordValida) {
+      return res.status(401).json({
+        ok: false,
+        error: "Contraseña incorrecta."
+      });
+    }
+
     return res.json({
       ok: true,
+      mensaje: "Inicio de sesión exitoso.",
       usuario: {
-        nombre: nombreLimpio,
-        correo: usuario.trim()
+        id: userDb.id,
+        nombre: userDb.nombre,
+        email: userDb.email,
+        rol: userDb.rol
       }
     });
   } catch (error) {
     console.error("Error en POST /api/login:", error);
-    res.status(500).json({
+    return res.status(500).json({
       ok: false,
-      mensaje: "Error interno al iniciar sesión."
+      error: "Error interno al iniciar sesión."
     });
   }
 });
