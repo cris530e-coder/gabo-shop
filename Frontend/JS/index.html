@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gabo Shop - Tienda Online</title>
+
+    <link rel="icon" type="image/png" href="IMG/Inicio/logo.jpeg">
+    <link rel="stylesheet" href="CSS/diseño.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="brand-container">
+            <h1 class="brand-title">Gabo</h1>
+            <img src="IMG/Inicio/logo.jpeg" alt="Gabo Shop Logo" class="logo-tienda">
+            <h1 class="brand-title">Shop</h1>
+        </div>
+        <p>¡Bienvenido a nuestra tienda en línea!</p>
+
+        <!-- ACCESOS RÁPIDOS FLOTANTES A LA DERECHA -->
+        <div class="acciones-usuario">
+            <div class="buscador-container">
+                <input type="text" id="input-buscar" placeholder="Buscar...">
+                <button type="button" id="btn-buscar">🔍</button>
+            </div>
+            <button type="button" id="btn-login" class="btn-accion" title="Iniciar Sesión">👤</button>
+            <button type="button" id="btn-abrir-carrito" class="btn-accion btn-carrito" title="Ver Carrito">🛒 <span id="contador-carrito">0</span></button>
+        </div>
+    </header>
+
+    <nav class="menu-categorias">
+        <span class="etiqueta-menu">Filtrar por:</span>
+        <button type="button" class="btn-categoria" onclick="mostrarInicio(event)">Inicio</button>
+        <button type="button" class="btn-categoria activo" onclick="filtrarProductos('todos', 'todos', event)">Todo</button>
+        <button type="button" class="btn-categoria" onclick="filtrarProductos('todos', 'hombre', event)">Hombre</button>
+        <button type="button" class="btn-categoria" onclick="filtrarProductos('todos', 'mujer', event)">Mujer</button>
+        <button type="button" class="btn-categoria" onclick="filtrarProductos('todos', 'ninos', event)">Niños</button>
+    </nav>
+
+    <main>
+        <div class="catalogo-header">
+            <h2 id="titulo-catalogo">Catálogo de Productos</h2>
+            <div id="submenu-categorias" class="submenu-categorias"></div>
+        </div>
+
+        <div id="contenedor-productos" class="productos-grid"></div>
+    </main>
+
+    <!-- MODAL DETALLE DE PRODUCTO (GALERÍA + DESCRIPCIÓN + TALLA) -->
+    <div id="modal-producto" class="modal-overlay oculto">
+        <div class="modal-caja modal-detalle-caja">
+            <button id="cerrar-producto" class="btn-cerrar" type="button">&times;</button>
+            <div class="detalle-grid">
+                <div class="detalle-galeria">
+                    <img id="detalle-foto-principal" src="" alt="Foto del producto" class="foto-principal">
+                    <div id="detalle-miniaturas" class="miniaturas-fila"></div>
+                </div>
+                <div class="detalle-info">
+                    <span id="detalle-meta" class="detalle-meta"></span>
+                    <h2 id="detalle-nombre"></h2>
+                    <p id="detalle-stock" class="estado-stock"></p>
+                    <p id="detalle-precio" class="precio-grande"></p>
+                    <p id="detalle-descripcion" class="detalle-desc"></p>
+
+                    <label for="detalle-talla"><strong>Talla:</strong></label>
+                    <select id="detalle-talla" class="select-talla">
+                        <option value="CH">CH</option>
+                        <option value="M" selected>M</option>
+                        <option value="G">G</option>
+                        <option value="XL">XL</option>
+                    </select>
+
+                    <button id="detalle-btn-agregar" type="button" class="btn-primario">Agregar al Carrito</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE INICIAR SESIÓN (LOGIN) -->
+    <div id="modal-login" class="modal-overlay oculto">
+        <div class="modal-caja">
+            <button id="cerrar-login" class="btn-cerrar" type="button">&times;</button>
+            <h2 id="titulo-login">Iniciar Sesión</h2>
+            <form id="form-login">
+                <label for="login-usuario">Correo o Usuario</label>
+                <input type="text" id="login-usuario" placeholder="ejemplo@correo.com" required>
+
+                <label for="login-password">Contraseña</label>
+                <input type="password" id="login-password" placeholder="••••••••" required>
+
+                <button type="submit" class="btn-primario">Entrar</button>
+            </form>
+            <p id="mensaje-login" class="mensaje-estado"></p>
+        </div>
+    </div>
+
+    <!-- PANEL / MODAL DEL CARRITO DE COMPRAS -->
+    <div id="modal-carrito" class="modal-overlay oculto">
+        <div class="modal-caja modal-carrito-caja">
+            <button id="cerrar-carrito" class="btn-cerrar" type="button">&times;</button>
+            <h2>Tu Carrito de Compras</h2>
+
+            <div id="lista-carrito" class="lista-carrito"></div>
+
+            <div class="carrito-resumen">
+                <p>Total a pagar: <strong id="total-carrito">$0.00 MXN</strong></p>
+                <button id="btn-comprar-carrito" class="btn-comprar" type="button">Comprar ahora</button>
+                <button id="btn-vaciar-carrito" class="btn-secundario" type="button">Vaciar carrito</button>
+            </div>
+            <p id="mensaje-compra" class="mensaje-estado"></p>
+        </div>
+    </div>
+
+    <!-- MODAL DE COBRO / CHECKOUT -->
+    <div id="modal-pago" class="modal-overlay oculto">
+        <div class="modal-caja modal-pago-caja">
+            <button id="cerrar-pago" class="btn-cerrar" type="button">&times;</button>
+            <h2>Finalizar Compra y Cobro</h2>
+
+            <div id="resumen-cobro" class="resumen-cobro"></div>
+
+            <form id="form-pago">
+                <label for="pago-nombre">Nombre completo de quien recibe</label>
+                <input type="text" id="pago-nombre" placeholder="Ej. Cristian López" required>
+
+                <label for="pago-direccion">Dirección de entrega</label>
+                <input type="text" id="pago-direccion" placeholder="Calle, número, colonia, ciudad" required>
+
+                <label for="pago-metodo">Método de pago</label>
+                <select id="pago-metodo" class="select-talla">
+                    <option value="tarjeta">Tarjeta de crédito / débito</option>
+                    <option value="transferencia">Transferencia SPEI</option>
+                    <option value="efectivo">Pago en tienda / contra entrega</option>
+                </select>
+
+                <div id="campos-tarjeta">
+                    <label for="pago-tarjeta">Número de tarjeta (simulado)</label>
+                    <input type="text" id="pago-tarjeta" maxlength="19" placeholder="4242 •••• •••• 4242">
+
+                    <div class="fila-doble">
+                        <div>
+                            <label for="pago-vencimiento">Vigencia (MM/AA)</label>
+                            <input type="text" id="pago-vencimiento" maxlength="5" placeholder="12/28">
+                        </div>
+                        <div>
+                            <label for="pago-cvv">CVV</label>
+                            <input type="text" id="pago-cvv" maxlength="4" placeholder="123">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="btn-confirmar-cobro" class="btn-comprar">Pagar ahora</button>
+            </form>
+            <p id="mensaje-pago" class="mensaje-estado"></p>
+        </div>
+    </div>
+
+    <script src="JS/js.js"></script>
+</body>
+
+</html>
