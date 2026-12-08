@@ -1,8 +1,8 @@
 // ===== CONFIGURACIÓN DE API (LOCAL VS NUBE) =====
 const API_URL =
-    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-        ? "https://gabo-shop.onrender.com"
-        : "https://TU-BACKEND.onrender.com";
+  window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
+    ? "https://gabo-shop.onrender.com"
+    : "https://gabo-shop.onrender.com";
 
 // Definición de las categorías disponibles por cada género
 const categoriasPorGenero = {
