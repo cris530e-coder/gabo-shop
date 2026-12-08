@@ -23,23 +23,35 @@ function obtenerIdProducto(producto) {
     return producto ? (producto.id ?? producto.id_producto) : null;
 }
 
+function normalizarRutaImagen(img, genero = "") {
+    if (!img || typeof img !== "string") return "IMG/Inicio/logo.jpeg";
+    const limpia = img.trim();
+    if (limpia.startsWith("http://") || limpia.startsWith("https://")) return limpia;
+    if (limpia.startsWith("IMG/")) return limpia;
+    if (limpia.includes("/")) return `IMG/${limpia.replace(/^\/+/, "")}`;
+
+    const g = (genero || "").toLowerCase().trim();
+    let carpeta = "";
+    if (g === "hombre") carpeta = "Hombre/";
+    else if (g === "mujer") carpeta = "Mujer/";
+    else if (g === "ninos" || g === "niños") carpeta = "Niños/";
+
+    return `IMG/${carpeta}${limpia}`;
+}
+
 function obtenerFotosProducto(producto) {
+    const genero = producto.genero || "";
     if (Array.isArray(producto.imagenes) && producto.imagenes.length > 0) {
-        return producto.imagenes.map((img) => (img.startsWith("IMG/") ? img : `IMG/${img}`));
+        return producto.imagenes.map((img) => normalizarRutaImagen(img, genero));
     }
     if (typeof producto.imagenes === "string" && producto.imagenes.trim() !== "") {
         return producto.imagenes
             .split(",")
             .map((s) => s.trim())
             .filter(Boolean)
-            .map((img) => (img.startsWith("IMG/") ? img : `IMG/${img}`));
+            .map((img) => normalizarRutaImagen(img, genero));
     }
-    const base = producto.imagen
-        ? producto.imagen.startsWith("IMG/")
-            ? producto.imagen
-            : `IMG/${producto.imagen}`
-        : "IMG/Inicio/logo.jpeg";
-    return [base];
+    return [normalizarRutaImagen(producto.imagen, genero)];
 }
 
 function obtenerEstadoStock(stock) {
